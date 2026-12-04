@@ -35,7 +35,7 @@ export function WhyXplore() {
       <div className="comparison-grid">
         <article><span className="eyebrow">HOTELS</span><h3>Useful when service comes first.</h3><p>Often easiest for a few nights, daily service and on-site facilities. For a longer stay, compare room layout, kitchen access, laundry and the total for all nights.</p></article>
         <article><span className="eyebrow">RENTAL LOCK-INS</span><h3>Useful when you know where you belong.</h3><p>A standard rental can offer more control and long-term value, but may bring a lease commitment, setup costs and notice terms. Read the actual agreement.</p></article>
-        <article className="comparison-feature"><span className="eyebrow">FLEXIBLE FURNISHED STAYS</span><h3>Useful for the in-between.</h3><p>A furnished base for 8+ nights with the full-duration stay total shown before a request. Compare the exact amenities, deposit and house rules on each listing.</p><Link to="/journeys/$slug" params={{ slug: 'relocating-employee' }}>See a transition journey <ArrowRight /></Link></article>
+        <article className="comparison-feature"><span className="eyebrow">FLEXIBLE FURNISHED STAYS</span><h3>Useful for the in-between.</h3><p>Propose a furnished base for 8+ nights, then confirm availability and a full-duration quote. Public PG pages advertise 1–12 months; shorter requests need approval.</p><Link to="/journeys/$slug" params={{ slug: 'relocating-employee' }}>See a transition journey <ArrowRight /></Link></article>
       </div>
     </section>
   );
@@ -43,11 +43,11 @@ export function WhyXplore() {
 
 export function PersonaPage({ slug }: { slug: string }) {
   const persona = getPersona(slug);
-  if (!persona) return <div className="page-width"><EmptyState title="That journey is not in this demo" text="Choose one of the 12 transition journeys instead."><Button asChild><Link to="/">Explore journeys</Link></Button></EmptyState></div>;
+  if (!persona) return <div className="page-width"><EmptyState title="That journey is not available" text="Choose one of the 12 transition journeys instead."><Button asChild><Link to="/">Explore journeys</Link></Button></EmptyState></div>;
   const search = personaSearch(persona);
   const stays = persona.inventoryIds.map((id) => inventory.find((stay) => stay.id === id)).filter((stay) => stay !== undefined);
   const faqs = [
-    { question: `How long should I plan for ${persona.shortName.toLowerCase()}?`, answer: `${persona.duration}. This is planning guidance for the demo, not a promise that those dates are available. Use the dates that fit your actual transition.` },
+    { question: `How long should I plan for ${persona.shortName.toLowerCase()}?`, answer: `${persona.duration}. This is planning guidance, not a promise that those dates are available. Use the dates that fit your actual transition.` },
     ...(personaFaqs[persona.slug] ?? []),
     ...commonFaqs,
   ];
@@ -59,7 +59,7 @@ export function PersonaPage({ slug }: { slug: string }) {
           <h1>{persona.headline}</h1>
           <p className="persona-lede">{persona.intro}</p>
           <div className="hero-actions"><Button size="lg" asChild><Link to="/explore/search" search={search}>Find stays for this chapter <ArrowRight /></Link></Button>{persona.slug === 'relocating-employee' && <Button size="lg" variant="outline" asChild><Link to="/relocate">Your first 14 days</Link></Button>}</div>
-          <p className="fine-print">The button applies this journey’s locality, duration, purpose and essential filters to the real demo search.</p>
+          <p className="fine-print">Proposed duration and everyday requirements; room suitability and availability need confirmation.</p>
         </div>
         <aside className="journey-card">
           <span className="eyebrow">THE JOB TO BE DONE</span><h2>{persona.job}</h2>
@@ -72,12 +72,12 @@ export function PersonaPage({ slug }: { slug: string }) {
         <div><span className="eyebrow">WHAT A GOOD BASE MAKES POSSIBLE</span><ul>{persona.outcomes.map((outcome) => <li key={outcome}><Check />{outcome}</li>)}</ul></div>
       </section>
       <section className="page-width inventory-section">
-        <div className="section-heading"><div><span className="eyebrow">CURATED SAMPLE INVENTORY</span><h2>A few places to begin.</h2><p>Illustrative photos and fictional stays. Open a listing to check its exact sample terms.</p></div><Button variant="outline" asChild><Link to="/explore/search" search={search}>Apply all journey filters <ArrowRight /></Link></Button></div>
+        <div className="section-heading"><div><span className="eyebrow">GHARPAYY CATALOGUE</span><h2>A few places to begin.</h2><p>Public properties and locality discovery. Ask for a quote and confirm your room requirements.</p></div><Button variant="outline" asChild><Link to="/explore/search" search={search}>Apply all journey filters <ArrowRight /></Link></Button></div>
         <div className="stay-grid">{stays.map((stay) => <StayCard key={stay.id} stay={stay} search={search} />)}</div>
       </section>
       <WhyXplore />
       <section className="persona-faq page-width">
-        <div><span className="eyebrow">BEFORE YOU CHOOSE</span><h2>Questions for this chapter.</h2><p>Specific answers about this demo’s sample rules. No invented reviews or one-size-fits-all claims.</p></div>
+        <div><span className="eyebrow">BEFORE YOU CHOOSE</span><h2>Questions for this chapter.</h2><p>Rates, room requirements and written terms to confirm before choosing.</p></div>
         <Accordion type="single" collapsible>{faqs.map((faq, index) => <AccordionItem value={`faq-${index}`} key={faq.question}><AccordionTrigger>{faq.question}</AccordionTrigger><AccordionContent>{faq.answer}</AccordionContent></AccordionItem>)}</Accordion>
       </section>
       <section className="journey-next page-width"><div><span className="eyebrow">OTHER CHAPTERS</span><h2>Life rarely arrives in just one shape.</h2></div><PersonaStrip detailed /></section>

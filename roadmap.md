@@ -1,10 +1,9 @@
-# xplore transformative upgrade
-- [x] Typed demo inventory, duration/availability/pricing rules and baseline tests
-- [ ] Rebrand all customer-facing copy and metadata to lowercase xplore by Gharpayy while preserving aliases
-- [ ] Build the photo-led focused homepage and reusable 12-persona journey system with working prefilters
-- [ ] Add /relocate 14-day employee demo, sponsorship review states and opt-in arrival checklist
-- [ ] Add /companies HR demo with synthetic cohort, allowances, approvals, extensions and reporting
-- [ ] Add trip-purpose filter and route state without regressing discovery, booking, saved or trips
-- [ ] Add rule and journey tests; verify build, route navigation, prefilters, calculations and mobile
+# Original-design real catalogue upgrade
+- [ ] Source official listings, matching photographs, monthly PG bands, contact links and retrieval date
+- [ ] Replace fictional inventory and consumer copy; preserve original visual identity and commit before polish
+- [ ] Replace fake booking, HR approvals and owner submissions with unsent local plans and explicit official contact
+- [ ] Preserve all persona routes, search, saved, 8-night minimum and proposed 14-night sponsorship planning
+- [ ] Verify rules, complete request flow, screenshots at 360/390 and desktop, and current build
+- [ ] Apply only necessary mobile craftsmanship fixes and commit
 
-Constraints: no backend, paid services, actual submissions, personal information, payment, publication or source-project edits. Demo imagery and inventory must be labeled illustrative; no fake partnerships, reviews or claims.
+Constraints: this remix only; no original-project edits, publication, payments or paid integrations. Monthly PG bands are guidance, never nightly or exact stay quotes. Public pages advertise 1–12 months; shorter requests require confirmation.

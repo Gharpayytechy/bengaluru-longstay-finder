@@ -26,7 +26,7 @@ export function DateRangePicker({ from, to, onChange, minimum = stayConfig.minim
       <PopoverTrigger asChild><Button variant="ghost" className="search-field date-trigger"><CalendarDays /><span><strong>When</strong><small>{selected?.from ? `${format(selected.from, 'd MMM')}${selected.to ? ' – ' + format(selected.to, 'd MMM') : ' – check-out'}` : `Add dates · ${minimum}+ nights`}</small></span></Button></PopoverTrigger>
       <PopoverContent align="center" className="date-popover w-auto p-4">
         <h3 className="mb-1 font-semibold">{minimum === 14 ? 'Your first 14 days' : 'Make room for a longer stay'}</h3>
-        <p className="fine-print mb-3">{minimum} nights minimum · weekly & monthly sample savings</p>
+        <p className="fine-print mb-3">{minimum} nights minimum · proposed duration · availability on request</p>
         <Calendar className="pointer-events-auto" mode="range" selected={selected} onSelect={(range) => onChange(range?.from ? iso(range.from) : '', range?.to ? iso(range.to) : '')} disabled={{ before: new Date() }} defaultMonth={selected?.from ?? new Date()} />
         <div className="flex gap-2 mt-3 flex-wrap">{minimum === 14 && <Button variant="outline" size="sm" onClick={() => quickDates(14)}>14 nights</Button>}<Button variant="outline" size="sm" onClick={() => quickDates(minimum === 14 ? 14 : 8)}>{minimum === 14 ? 'Reset to 14' : '8 nights'}</Button><Button variant="outline" size="sm" onClick={() => quickDates(28)}>28 nights</Button><Button variant="ghost" size="sm" onClick={() => onChange('', '')}>Clear</Button></div>
         <p className={error ? 'validation-error mt-3' : 'fine-print mt-3'} aria-live="polite">{error || (count > 0 && `${count} nights · duration fits`) || 'Select check-in, then check-out.'}</p>
@@ -76,14 +76,13 @@ export function FilterDrawer({ value, onApply }: { value: SearchValues; onApply:
   return (
     <>
       <Button variant="outline" onClick={() => { setDraft(value); setOpen(true); }}><SlidersHorizontal />Filters {(value.amenities || value.purpose) && <span>· {value.amenities.split(',').filter(Boolean).length + (value.purpose ? 1 : 0)}</span>}</Button>
-      <Sheet open={open} onOpenChange={setOpen}><SheetContent className="filter-sheet"><SheetHeader><SheetTitle>A stay that fits</SheetTitle><SheetDescription>Sample all-in total excludes the refundable deposit.</SheetDescription></SheetHeader>
+      <Sheet open={open} onOpenChange={setOpen}><SheetContent className="filter-sheet"><SheetHeader><SheetTitle>A stay that fits</SheetTitle><SheetDescription>Room preferences are requests; capacity, amenities and rates need confirmation.</SheetDescription></SheetHeader>
         <div className="filter-body">
           <label className="field-label">Trip purpose<select value={draft.purpose} onChange={(event) => choosePurpose(event.target.value)}><option value="">Any chapter</option>{personas.map((persona) => <option key={persona.slug} value={persona.slug}>{persona.name}</option>)}</select><span className="fine-print">Purpose helps you keep journey context in the search and listing links. It does not exclude stays.</span></label>
-          <label className="field-label">Maximum all-in stay total <strong>{money(draft.max)}</strong><input aria-label="Maximum total" type="range" min="5000" max="200000" step="1000" value={draft.max} onChange={(event) => setDraft({ ...draft, max: Number(event.target.value) })} /></label>
           <label className="field-label">Stay type<select value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value })}>{propertyTypes.map((type) => <option key={type}>{type}</option>)}</select></label>
           <GuestSelector value={draft.guests} onChange={(guests) => setDraft({ ...draft, guests })} />
-          <h3 className="font-semibold mt-6 mb-3">Everyday essentials</h3><div className="grid grid-cols-2 gap-3">{amenityOptions.map((amenity) => <label key={amenity} className="checkbox-label"><input type="checkbox" checked={draft.amenities.split(',').includes(amenity)} onChange={() => toggle(amenity)} />{amenity}</label>)}</div>
-          <label className="field-label mt-6">Gender policy<select value={draft.gender} onChange={(event) => setDraft({ ...draft, gender: event.target.value })}>{['Any', 'All guests', 'Women only', 'Men only'].map((gender) => <option key={gender}>{gender}</option>)}</select></label>
+          <h3 className="font-semibold mt-6 mb-3">Requirements to confirm</h3><div className="grid grid-cols-2 gap-3">{amenityOptions.map((amenity) => <label key={amenity} className="checkbox-label"><input type="checkbox" checked={draft.amenities.split(',').includes(amenity)} onChange={() => toggle(amenity)} />{amenity}</label>)}</div>
+          <label className="field-label mt-6">Guest policy preference<select value={draft.gender} onChange={(event) => setDraft({ ...draft, gender: event.target.value })}>{['Any', 'All guests', 'Women only', 'Men only'].map((gender) => <option key={gender}>{gender}</option>)}</select></label>
         </div>
         <div className="filter-footer"><Button variant="ghost" onClick={() => setDraft({ ...searchDefaults, q: value.q, from: value.from, to: value.to })}>Reset filters</Button><Button onClick={() => { onApply(draft); setOpen(false); }}>Show stays <Search /></Button></div>
       </SheetContent></Sheet>

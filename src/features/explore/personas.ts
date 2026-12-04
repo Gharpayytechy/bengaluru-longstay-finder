@@ -1,5 +1,5 @@
 import { addDays, parseISO } from 'date-fns';
-import { iso, searchDefaults, type SearchValues } from './inventory';
+import { iso, searchDefaults, inventory, type SearchValues } from './inventory';
 
 export interface Persona {
   slug: string;
@@ -20,14 +20,14 @@ export interface Persona {
   priority?: boolean;
 }
 
-export const personas: Persona[] = [
+const journeyDefinitions: Persona[] = [
   {
     slug: 'relocating-employee', name: 'Relocating for a new role', shortName: 'New job',
     headline: 'Start the job before you solve the whole city.',
     intro: 'A furnished base near work while you learn the commute, the neighbourhood and where you want to live next.',
     job: 'Arrive with a workable home base, begin work on time and search for a permanent home without a rushed lease.',
     pain: 'A new job already brings enough decisions. A long lease, furniture and an unfamiliar commute should not all land on day one.',
-    outcomes: ['A practical first base near an office landmark', 'A clear stay total and separate deposit', 'Time to compare neighbourhoods before a lease'],
+    outcomes: ['A practical first base near an office landmark', 'A written quote and deposit to confirm', 'Time to compare neighbourhoods before a lease'],
     duration: '14 nights to start; extend only if the dates are available', suggestedNights: 14,
     q: 'RMZ Ecoworld', type: 'All stays', amenities: ['WiFi', 'Workspace'], collection: '',
     inventoryIds: ['stay-1', 'stay-5', 'stay-10'], priority: true,
@@ -40,7 +40,7 @@ export const personas: Persona[] = [
     pain: 'Short placement dates, setup costs and unfamiliar localities make the usual rental search difficult to plan.',
     outcomes: ['Meals or a kitchen, depending on the stay', 'Workspace and WiFi for workdays', 'A price for the full placement, not only a nightly rate'],
     duration: '8–28 nights, matched to the placement', suggestedNights: 28,
-    q: 'HSR Layout', type: 'All stays', amenities: ['WiFi', 'Workspace'], collection: 'Interns',
+    q: 'Bellandur', type: 'All stays', amenities: ['WiFi', 'Workspace'], collection: 'Interns',
     inventoryIds: ['stay-2', 'stay-5', 'stay-7'], priority: true,
   },
   {
@@ -48,7 +48,7 @@ export const personas: Persona[] = [
     headline: 'Make room for the course, not the move.',
     intro: 'A study-ready base close to your campus for the weeks that matter.',
     job: 'Stay near campus with a workable study routine and no long rental setup.', pain: 'Course dates rarely fit standard leases, and daily logistics can eat into study time.',
-    outcomes: ['A campus-area search', 'Workspace and WiFi', 'An all-in duration-based quote'], duration: '8–28 nights', suggestedNights: 21,
+    outcomes: ['A campus-area search', 'Workspace and WiFi', 'A requested quote for your full duration'], duration: '8–28 nights', suggestedNights: 21,
     q: 'Christ University', type: 'All stays', amenities: ['WiFi', 'Workspace'], collection: '',
     inventoryIds: ['stay-1', 'stay-9', 'stay-12'],
   },
@@ -66,8 +66,8 @@ export const personas: Persona[] = [
     headline: 'Change the view. Keep your rhythm.',
     intro: 'A neighbourhood base with a real work spot and the essentials for ordinary days.',
     job: 'Live in a different neighbourhood without giving up a dependable work routine.', pain: 'A beautiful room is not enough when calls, meals and laundry still need to work.',
-    outcomes: ['A dedicated workspace', 'Kitchen and laundry options', 'Longer-stay sample savings'], duration: '14–28 nights or longer', suggestedNights: 28,
-    q: 'Indiranagar', type: 'All stays', amenities: ['WiFi', 'Workspace', 'Laundry'], collection: '',
+    outcomes: ['A dedicated workspace', 'Kitchen and laundry options', 'A quote for your proposed duration'], duration: '14–28 nights or longer', suggestedNights: 28,
+    q: 'Koramangala', type: 'All stays', amenities: ['WiFi', 'Workspace', 'Laundry'], collection: '',
     inventoryIds: ['stay-10', 'stay-1', 'stay-4'],
   },
   {
@@ -103,7 +103,7 @@ export const personas: Persona[] = [
     intro: 'A shared home base with the space and kitchen routine a longer family visit needs.',
     job: 'Stay together comfortably for a family visit without living out of separate hotel rooms.', pain: 'Hotel layouts and meal schedules can make a longer visit feel fragmented.',
     outcomes: ['Multi-guest homes', 'Kitchen and laundry', 'One full-stay quote'], duration: '8–28 nights', suggestedNights: 14,
-    q: 'Yeshwanthpur', type: 'Entire home', amenities: ['Kitchen', 'Laundry'], collection: '',
+    q: 'YPR', type: 'Entire home', amenities: ['Kitchen', 'Laundry'], collection: '',
     inventoryIds: ['stay-8', 'stay-10', 'stay-11'],
   },
   {
@@ -112,7 +112,7 @@ export const personas: Persona[] = [
     intro: 'A practical furnished stay for family caregivers and visitors. xplore provides accommodation discovery only, not medical advice or services.',
     job: 'Find a practical temporary home base while supporting a family member or visiting someone in Bengaluru.', pain: 'Unfamiliar dates and daily responsibilities leave little energy for complex accommodation arrangements.',
     outcomes: ['Clear house policies', 'Kitchen and laundry options', 'A transparent stay duration and total'], duration: '8–28 nights; choose dates around your own plans', suggestedNights: 14,
-    q: 'Yeshwanthpur', type: 'All stays', amenities: ['Kitchen', 'Laundry'], collection: '',
+    q: 'YPR', type: 'All stays', amenities: ['Kitchen', 'Laundry'], collection: '',
     inventoryIds: ['stay-8', 'stay-9', 'stay-4'],
   },
   {
@@ -121,7 +121,7 @@ export const personas: Persona[] = [
     intro: 'A local base while you reconnect with the city and organise your next permanent address.',
     job: 'Re-establish everyday routines after an international move before choosing a long-term home.', pain: 'A return brings admin, neighbourhood choices and household setup all at once.',
     outcomes: ['A furnished first address', 'Time to revisit neighbourhoods', 'A clear transition checklist'], duration: '14–28 nights', suggestedNights: 21,
-    q: 'Indiranagar', type: 'All stays', amenities: ['WiFi', 'Kitchen', 'Laundry'], collection: 'Relocation',
+    q: 'Koramangala', type: 'All stays', amenities: ['WiFi', 'Kitchen', 'Laundry'], collection: 'Relocation',
     inventoryIds: ['stay-10', 'stay-1', 'stay-4'],
   },
   {
@@ -129,11 +129,17 @@ export const personas: Persona[] = [
     headline: 'Stay long enough to find your favourite corner.',
     intro: 'A home base for slower mornings, neighbourhood routines and unhurried exploring.',
     job: 'Experience Bengaluru at a slower pace with a practical home base rather than a short holiday room.', pain: 'Short-stay pricing and hotel routines can work against a longer, quieter break.',
-    outcomes: ['Neighbourhood-led discovery', 'Kitchen and laundry options', 'Full-stay pricing and written rules'], duration: '14–28 nights or longer', suggestedNights: 28,
-    q: 'Indiranagar', type: 'All stays', amenities: ['Kitchen', 'Laundry'], collection: '',
+    outcomes: ['Neighbourhood-led discovery', 'Kitchen and laundry options', 'A full-stay quote and written rules to request'], duration: '14–28 nights or longer', suggestedNights: 28,
+    q: 'Koramangala', type: 'All stays', amenities: ['Kitchen', 'Laundry'], collection: '',
     inventoryIds: ['stay-10', 'stay-4', 'stay-1'],
   },
 ];
+
+export const personas: Persona[] = journeyDefinitions.map(persona => {
+ const locality = persona.q === 'RMZ Ecoworld' ? 'Bellandur' : persona.q === 'ITPL' ? 'Whitefield' : persona.q === 'Christ University' ? 'Koramangala' : persona.q === 'Manyata Tech Park' ? 'Manyata' : persona.q;
+ const matches = inventory.filter(stay => stay.locality === locality);
+ return { ...persona, type: 'All stays', collection: '', inventoryIds: matches.slice(0, 3).map(stay => stay.id) };
+});
 
 export function getPersona(slug: string) {
   return personas.find((persona) => persona.slug === slug);
@@ -155,20 +161,8 @@ export function personaSearch(persona: Persona, from = ''): SearchValues {
 }
 
 export const commonFaqs = [
-  {
-    question: 'What does the displayed price include?',
-    answer: 'The sample all-in stay total includes accommodation for the selected nights, the extended-stay discount where applicable, one-time cleaning and the 4% service fee after savings. The refundable deposit is shown separately. Each fictional listing shows its exact calculation; no universal real-world inclusion is implied.',
-  },
-  {
-    question: 'Why not a hotel or a standard rental?',
-    answer: 'Hotels can suit short visits and services, while rentals can suit a settled long-term address and may cost less once established. xplore is designed for the in-between: furnished stays with a full-duration quote. Compare location, services, lease commitments, deposits and house rules for your own situation rather than assuming one option always wins.',
-  },
-  {
-    question: 'Can I extend the stay?',
-    answer: 'You can preview an extension request. Extra nights depend on the sample availability calendar and require a new written quote; savings and availability are never guaranteed. Nothing is sent to a host in this demo.',
-  },
-  {
-    question: 'Are these real homes, photos or reviews?',
-    answer: 'No. Every listing is fictional demo inventory, rates and availability are samples, and all room photos are illustrative rather than matched to a listing. The experience includes no reviews, ratings or verification claims.',
-  },
+ { question: 'What does the displayed price mean?', answer: 'Published monthly PG bands are guidance from Gharpayy, not nightly rates or exact xplore quotes. Request the total for your dates, room, deposit and inclusions directly. Public location pages advertise 1–12 month stays; shorter requests require confirmation.' },
+ { question: 'Why not a hotel or a standard rental?', answer: 'Hotels can suit short visits; rentals can suit a settled long-term address. Compare your actual dates, location, setup costs, deposit and written agreement. No option is universally better or cheaper.' },
+ { question: 'Can I extend the stay?', answer: 'Propose extra dates in your local plan, then ask Gharpayy for availability, a fresh quote and approval. Nothing is sent automatically and no extension is guaranteed.' },
+ { question: 'Where do these listings and photos come from?', answer: 'Property names and matched photographs come from official Gharpayy location pages, with source links and retrieval dates. Other areas are locality discovery, not property listings. Room suitability and availability still need confirmation. No ratings or verification claims are supplied.' },
 ];

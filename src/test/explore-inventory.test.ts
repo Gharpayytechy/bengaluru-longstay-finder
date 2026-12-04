@@ -1,168 +1,22 @@
-import { describe, expect, it } from "vitest";
-
-import {
-  dateError,
-  filterStays,
-  inventory,
-  isAvailable,
-  money,
-  nights,
-  price,
-  searchDefaults,
-  stayConfig,
-  validateSearch,
-} from "@/features/explore/inventory";
-
-// A fixed "today" keeps the date rules deterministic instead of drifting with the clock.
-const TODAY = "2026-12-04";
-
-function stay(id: string) {
-  const found = inventory.find((p) => p.id === id);
-  if (!found) throw new Error(`missing demo stay ${id}`);
-  return found;
-}
-
-describe("minimum stay length", () => {
-  it("requires eight nights", () => {
-    expect(stayConfig.minimumNights).toBe(8);
-  });
-
-  it("rejects seven nights and says how many more are needed", () => {
-    expect(dateError("2027-01-05", "2027-01-12", stayConfig.minimumNights, TODAY)).toBe(
-      "Extended stays start at 8 nights. Add 1 more nights.",
-    );
-  });
-
-  it("accepts exactly eight nights", () => {
-    expect(dateError("2027-01-05", "2027-01-13", stayConfig.minimumNights, TODAY)).toBe("");
-  });
-
-  it("counts nights as calendar days between the two dates", () => {
-    expect(nights("2027-01-05", "2027-01-13")).toBe(8);
-  });
-
-  it("requires both dates, a future check-in and a check-out after check-in", () => {
-    expect(dateError("2027-01-05", "", stayConfig.minimumNights, TODAY)).toBe(
-      "Choose both check-in and check-out dates.",
-    );
-    expect(dateError("2026-12-01", "2026-12-20", stayConfig.minimumNights, TODAY)).toBe(
-      "Check-in cannot be in the past.",
-    );
-    expect(dateError("2027-01-13", "2027-01-05", stayConfig.minimumNights, TODAY)).toBe(
-      "Check-out must be after check-in.",
-    );
-  });
-
-  it("rejects a malformed date", () => {
-    expect(dateError("2027-13-45", "2027-01-13", stayConfig.minimumNights, TODAY)).toBe(
-      "Enter valid dates.",
-    );
-  });
+import { describe, expect, it } from 'vitest';
+import { dateError, filterStays, inventory, availabilityFor, quoteFor, monthlyPgBands, nights, searchDefaults, stayConfig, validateSearch, createDraft, contactLink, officialBookingUrl, localityGuide } from '@/features/explore/inventory';
+const TODAY = '2026-12-04';
+function firstStay() { const stay = inventory[0]; if (!stay) throw new Error('Catalogue is empty'); return stay; }
+describe('request duration rules', () => {
+ it('keeps the core eight-night minimum', () => { expect(stayConfig.minimumNights).toBe(8); expect(dateError('2027-01-05','2027-01-12',8,TODAY)).toBe('Extended stays start at 8 nights. Add 1 more nights.'); expect(dateError('2027-01-05','2027-01-13',8,TODAY)).toBe(''); });
+ it('requires valid future dates in chronological order', () => { expect(dateError('2026-12-01','2026-12-20',8,TODAY)).toBe('Check-in cannot be in the past.'); expect(dateError('2027-01-05','',8,TODAY)).toBe('Choose both check-in and check-out dates.'); expect(dateError('2027-13-45','2027-01-13',8,TODAY)).toBe('Enter valid dates.'); expect(dateError('2027-01-13','2027-01-05',8,TODAY)).toBe('Check-out must be after check-in.'); expect(nights('2027-01-05','2027-01-13')).toBe(8); });
 });
-
-describe("longer-stay pricing", () => {
-  it("charges no discount below eight nights", () => {
-    const p = price(stay("stay-1"), 7);
-    expect(p.discount).toBe(0);
-    expect(p.base).toBe(1450 * 7);
-    expect(p.savings).toBe(0);
-    expect(p.total).toBe(1450 * 7 + 650 + 406);
-  });
-
-  it("gives 10% from eight nights", () => {
-    const p = price(stay("stay-1"), 8);
-    expect(p.discount).toBe(0.1);
-    expect(p.base).toBe(11600);
-    expect(p.savings).toBe(1160);
-    expect(p.cleaning).toBe(650);
-    expect(p.service).toBe(418);
-    expect(p.total).toBe(11508);
-    expect(p.deposit).toBe(6000);
-  });
-
-  it("gives 20% from 28 nights", () => {
-    const p = price(stay("stay-1"), 28);
-    expect(p.discount).toBe(0.2);
-    expect(p.savings).toBe(8120);
-    expect(p.service).toBe(1299);
-    expect(p.total).toBe(34429);
-  });
-
-  it("builds the total from base minus savings plus cleaning and service", () => {
-    const p = price(stay("stay-1"), 8);
-    expect(p.total).toBe(p.base - p.savings + p.cleaning + p.service);
-  });
-
-  it("formats money in Indian rupees", () => {
-    expect(money(11508)).toBe("₹11,508");
-    expect(money(34429)).toBe("₹34,429");
-  });
+describe('sourced catalogue truthfulness', () => {
+ it('preserves the four published monthly PG bands without nightly conversion', () => { expect(monthlyPgBands).toEqual([{name:'BASIC',min:7000,max:11000},{name:'CLASSICS',min:12000,max:17000},{name:'PRIVE',min:17000,max:26000},{name:'LUXE MAX',min:25000,max:45000}]); });
+ it('never creates an exact quote or confirmed availability', () => { expect(quoteFor(firstStay(),14)).toEqual({total:null,deposit:null,status:'on-request'}); expect(availabilityFor(firstStay())).toBe('on-request'); });
+ it('records source, retrieval date and published one-to-twelve-month duration for real properties', () => { const properties=inventory.filter(s=>s.kind==='property'); expect(properties).toHaveLength(12); expect(properties.every(s=>s.sourceUrl.includes('gharpayy.com/')&&s.retrievedAt==='2026-12-04')).toBe(true); expect(properties.every(s=>s.publishedStayMonths?.[0]===1&&s.publishedStayMonths[1]===12&&s.monthlyBand?.[0]===12000&&s.monthlyBand[1]===17000)).toBe(true); });
+ it('keeps every photo tied to its official property heading', () => { const s=firstStay(); expect(s.name).toBe('Bellavent Coed'); expect(s.images).toHaveLength(3); expect(s.images.every(i=>i.sourceUrl.includes('/bellaventcoed/')&&i.matchedHeading.startsWith('BELLAVENT COED')&&i.verifiedAt==='2026-12-04')).toBe(true); });
+ it('uses no-photo locality discovery rather than borrowed property images', () => { const s=inventory.find(s=>s.locality==='Manyata'); expect(s?.kind).toBe('locality'); expect(s?.images).toEqual([]); expect(localityGuide.map(l=>l.name)).toEqual(['Koramangala','Bellandur','Mahadevapura','Manyata','Whitefield','Vasanth Nagar','Nagawara','Marathahalli','Brookfield','YPR','Electronic City']); });
 });
-
-describe("availability", () => {
-  it("treats an open date range as available", () => {
-    expect(isAvailable(stay("stay-1"), "", "")).toBe(true);
-  });
-
-  it("refuses a stay whose blocked dates overlap the request", () => {
-    expect(isAvailable(stay("stay-1"), "2026-12-20", "2026-12-31")).toBe(false);
-  });
-
-  it("allows a request that misses the blocked dates", () => {
-    expect(isAvailable(stay("stay-1"), "2027-01-05", "2027-01-20")).toBe(true);
-  });
-
-  it("refuses a request outside the stay's availability window", () => {
-    expect(isAvailable(stay("stay-1"), "2029-01-05", "2029-02-05")).toBe(false);
-  });
-
-  it("refuses an invalid date range even when the calendar is clear", () => {
-    expect(isAvailable(stay("stay-1"), "2027-01-05", "2027-01-08")).toBe(false);
-  });
-});
-
-describe("search filtering", () => {
-  it("returns nothing when the dates break the minimum stay", () => {
-    expect(
-      filterStays({ ...searchDefaults, from: "2027-01-05", to: "2027-01-08" }),
-    ).toEqual([]);
-  });
-
-  it("keeps only stays matching the locality and guest count", () => {
-    const results = filterStays({
-      ...searchDefaults,
-      q: "Koramangala",
-      from: "2027-01-05",
-      to: "2027-02-05",
-      guests: 2,
-    });
-    expect(results.map((p) => p.id)).toContain("stay-1");
-    expect(results.every((p) => p.locality === "Koramangala")).toBe(true);
-    expect(results.every((p) => p.capacity >= 2)).toBe(true);
-  });
-
-  it("sorts by nightly price when asked", () => {
-    const results = filterStays({
-      ...searchDefaults,
-      from: "2027-01-05",
-      to: "2027-02-05",
-      sort: "price-low",
-    });
-    const nightlies = results.map((p) => p.nightly);
-    expect(nightlies).toEqual([...nightlies].sort((a, b) => a - b));
-  });
-});
-
-describe("search params", () => {
-  it("falls back to defaults for missing or malformed values", () => {
-    const s = validateSearch({ guests: "abc", max: "nope" });
-    expect(s).toEqual(searchDefaults);
-  });
-
-  it("keeps valid values from the URL", () => {
-    const s = validateSearch({ q: "HSR", from: "2027-01-05", to: "2027-02-05", guests: "3", sort: "price-low" });
-    expect(s.q).toBe("HSR");
-    expect(s.guests).toBe(3);
-    expect(s.sort).toBe("price-low");
-  });
+describe('search and unsent plans', () => {
+ it('filters locality while treating guest count and amenities as unconfirmed requests', () => { const results=filterStays({...searchDefaults,q:'Bellandur',guests:6,amenities:'Kitchen,WiFi'}); expect(results).toHaveLength(6); expect(results.every(s=>s.locality==='Bellandur')).toBe(true); });
+ it('rejects dates below the planning minimum', () => { expect(filterStays({...searchDefaults,from:'2027-01-05',to:'2027-01-08'})).toEqual([]); });
+ it('retains valid route preferences and safe defaults', () => { expect(validateSearch({guests:'abc',max:'nope'})).toEqual(searchDefaults); expect(validateSearch({q:'Whitefield',guests:'3'}).guests).toBe(3); });
+ it('creates only an unsent local plan', () => { const d=createDraft(firstStay().id,{...searchDefaults,from:'2027-01-05',to:'2027-01-19'},'Stay request','Employer sponsored'); expect(d.status).toBe('Request not sent'); expect(d.funding).toBe('Employer sponsored'); });
+ it('uses official customer-initiated contact destinations', () => { const link=new URL(contactLink(firstStay(),searchDefaults)); expect(link.origin+link.pathname).toBe('https://api.whatsapp.com/send'); expect(link.searchParams.get('phone')).toBe('+918307396042'); expect(link.searchParams.get('text')).toContain('Bellavent Coed'); expect(officialBookingUrl).toBe('https://cal.com/gharpayy.com/stay'); });
 });

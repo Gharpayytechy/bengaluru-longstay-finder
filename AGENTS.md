@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Explore architecture
-- Keep typed demo inventory, pricing, date validation and availability in `src/features/explore/inventory.ts` so every journey step uses the same rules.
+- Keep sourced catalogue records in `catalogue.ts` and shared request/date/search rules in `inventory.ts`; exact quotes and date availability remain unknown so all journeys stay truthful.
 - Keep Explore routes as thin typed adapters; the `/explore` parent renders Outlet and shared presentation lives in feature modules to avoid duplicate shells.
-- Persist only saved IDs, comparison IDs and non-sensitive demo trips in the versioned local demo provider; owner drafts and canned support conversations remain ephemeral because this experience has no backend or actual submissions.
-- Use uploaded asset pointers for demo images; identify illustrative imagery separately from fictional inventory so no listing implies real photos or verification.
+- Persist only saved IDs, comparison IDs and non-sensitive unsent plans in a versioned browser provider; never mark contact handoffs as sent because external delivery cannot be verified.
+- Store official photograph assets as pointers with source URL, matched public heading and retrieval date; galleries must never borrow images from other properties.

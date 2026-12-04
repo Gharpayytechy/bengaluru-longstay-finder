@@ -1,83 +1,97 @@
-import photo0 from '@/assets/room-0.asset.json';
-import photo1 from '@/assets/room-1.asset.json';
-import photo2 from '@/assets/room-2.asset.json';
-import photo3 from '@/assets/room-3.asset.json';
-import photo4 from '@/assets/room-4.asset.json';
-import photo5 from '@/assets/room-5.asset.json';
-import photo6 from '@/assets/room-6.asset.json';
+import hero from '@/assets/room-5.asset.json';
 import { addDays, differenceInCalendarDays, format, isValid, parseISO, startOfDay } from 'date-fns';
+import { propertyCatalogue } from './catalogue';
 
 export const stayConfig = { minimumNights: 8 };
-export const photos = [photo5.url, photo0.url, photo1.url, photo3.url, photo2.url, photo4.url, photo6.url];
-export const propertyTypes = ['All stays', 'Studio', 'Private room', 'Serviced apartment', 'Entire home'] as const;
-export type PropertyType = Exclude<(typeof propertyTypes)[number], 'All stays'>;
+export const photos = [hero.url];
+export const retrievedAt = '2026-12-04';
+export const officialBookingUrl = 'https://cal.com/gharpayy.com/stay';
+export const officialContactUrl = 'https://api.whatsapp.com/send?phone=+918307396042';
+export const officialContactSource = { url: 'https://gharpayy.com/', retrievedAt };
+export const monthlyPgBands = [
+ { name: 'BASIC', min: 7000, max: 11000 },
+ { name: 'CLASSICS', min: 12000, max: 17000 },
+ { name: 'PRIVE', min: 17000, max: 26000 },
+ { name: 'LUXE MAX', min: 25000, max: 45000 },
+] as const;
+export const propertyTypes = ['All stays', 'Private', 'Shared'] as const;
 export const amenityOptions = ['WiFi', 'Workspace', 'Kitchen', 'Laundry', 'Housekeeping', 'Food', 'AC', 'Power backup'] as const;
-export type Amenity = (typeof amenityOptions)[number];
-export const localities = ['Koramangala', 'HSR Layout', 'Whitefield', 'Brookfield', 'Bellandur', 'Mahadevapura', 'Manyata', 'Yeshwanthpur', 'BTM Layout', 'Indiranagar'];
-export const destinations = [...localities.map(name => ({name, locality:name, kind:'Locality'})),
-  {name:'Christ University',locality:'Koramangala',kind:'University'}, {name:'ITPL',locality:'Whitefield',kind:'Office hub'},
-  {name:'RMZ Ecoworld',locality:'Bellandur',kind:'Office hub'}, {name:'Manyata Tech Park',locality:'Manyata',kind:'Office hub'},
-  {name:'Bagmane Tech Park',locality:'Mahadevapura',kind:'Office hub'}, {name:'PES University',locality:'BTM Layout',kind:'University'}];
-export interface Stay {id:string; name:string; locality:string; type:PropertyType; capacity:number; beds:number; nightly:number; deposit:number; amenities:Amenity[]; gender:'All guests'|'Women only'|'Men only'; collection:string; photo:string; description:string; blocked:{from:string;to:string}[]; availableFrom:string; availableTo:string;}
-const seeds: [string,string,PropertyType,number,number,number,string,number][] = [
- ['The Courtyard Studio','Koramangala','Studio',2,1450,6000,'Relocation',0],
- ['A little room of your own','HSR Layout','Private room',1,790,3000,'Interns',1],
- ['The workday retreat','Whitefield','Serviced apartment',3,2100,8000,'Project teams',3],
- ['Brookfield light-filled suite','Brookfield','Serviced apartment',2,1650,6000,'Monthly living',0],
- ['The quiet corner','Bellandur','Private room',1,920,4000,'Interns',2],
- ['Mahadevapura city studio','Mahadevapura','Studio',2,1250,5000,'Relocation',4],
- ['Manyata garden room','Manyata','Private room',1,850,3500,'Interns',1],
- ['Yeshwanthpur shared home','Yeshwanthpur','Entire home',4,2400,10000,'Project teams',6],
- ['BTM everyday studio','BTM Layout','Studio',2,1100,4500,'Monthly living',3],
- ['Indiranagar neighbourhood home','Indiranagar','Entire home',4,3100,12000,'Relocation',0],
- ['HSR team apartment','HSR Layout','Entire home',6,3800,15000,'Project teams',6],
- ['Koramangala calm residence','Koramangala','Private room',1,980,4000,'Monthly living',4],
-];
-export const inventory:Stay[] = seeds.map(([name,locality,type,capacity,nightly,deposit,collection,index],i) => ({
- id:`stay-${i+1}`,name,locality,type,capacity,beds:Math.ceil(capacity/2),nightly,deposit,collection,
- photo:photos[index] ?? photo0.url, gender:i===5?'Women only':i===11?'Men only':'All guests',
- amenities: ['WiFi','Workspace','Housekeeping','Power backup', ...(type==='Private room'?['Food','Laundry'] as Amenity[]:['Kitchen','Laundry','AC'] as Amenity[])],
- description:`A furnished ${type.toLowerCase()} in ${locality}, designed for the everyday rhythm of a longer Bengaluru stay. A dedicated work spot, practical storage and room to settle in.`,
- availableFrom:'2026-12-04',availableTo:'2028-12-31',blocked:[{from:i%2===0?'2026-12-24':'2027-01-12',to:i%2===0?'2026-12-28':'2027-01-18'}],
-}));
-export interface SearchValues {q:string;from:string;to:string;guests:number;type:string;amenities:string;gender:string;max:number;sort:string;collection:string;purpose:string;programme:string;}
-export const searchDefaults:SearchValues = {q:'',from:'',to:'',guests:1,type:'All stays',amenities:'',gender:'Any',max:200000,sort:'match',collection:'',purpose:'',programme:''};
-export function minimumNightsFor(search:Pick<SearchValues,'programme'>) {return search.programme==='first-14-days'?14:stayConfig.minimumNights;}
-export function addNights(from:string,count:number) {return iso(addDays(parseISO(from),count));}
-export function validateSearch(raw:Record<string,unknown>):SearchValues {
- const s=(k:string,d='')=>typeof raw[k]==='string'?raw[k] as string:d;
- const n=(k:string,d:number)=>Number.isFinite(Number(raw[k]))?Number(raw[k]):d;
- return {q:s('q'),from:s('from'),to:s('to'),guests:n('guests',1),type:s('type','All stays'),amenities:s('amenities'),gender:s('gender','Any'),max:n('max',200000),sort:s('sort','match'),collection:s('collection'),purpose:s('purpose'),programme:s('programme')};
+export const localityGuide = [
+ { name: 'Koramangala', landmarks: ['Forum Mall', 'Christ University', 'Jyoti Nivas'] },
+ { name: 'Bellandur', landmarks: ['RMZ Ecoworld', 'Embassy Tech', 'ORR'] },
+ { name: 'Mahadevapura', landmarks: ['RMZ Ecoworld', 'Sarjapur'] },
+ { name: 'Manyata', landmarks: ['IBM Manyata', 'Elements Mall', 'Hebbal'] },
+ { name: 'Whitefield', landmarks: ['ITPL', 'EPIP Zone', 'Phoenix'] },
+ { name: 'Vasanth Nagar', landmarks: ['MG Road', 'Brigade Road', 'UB City'] },
+ { name: 'Nagawara', landmarks: ['Manyata Tech Park', 'IBM Manyata'] },
+ { name: 'Marathahalli', landmarks: ['RMZ Ecoworld', 'Embassy TechVillage'] },
+ { name: 'Brookfield', landmarks: ['ITPL', 'EPIP Zone', 'Hope Farm'] },
+ { name: 'YPR', landmarks: ['Yeshwanthpur', 'Peenya', 'Rajajinagar'] },
+ { name: 'Electronic City', landmarks: ['Infosys', 'Wipro', 'TCS', 'Biocon'] },
+].map(item => ({ ...item, sourceUrl: 'https://gharpayy.com/', retrievedAt }));
+export const localities = localityGuide.map(item => item.name);
+export const destinations = [
+ ...localities.map(name => ({ name, locality: name, kind: 'Locality' })),
+ ...localityGuide.flatMap(item => item.landmarks.map(name => ({ name, locality: item.name, kind: name === 'Christ University' || name === 'Jyoti Nivas' ? 'University' : 'Office hub' }))),
+ { name: 'Manyata Tech Park', locality: 'Manyata', kind: 'Office hub' },
+].filter((item, index, all) => all.findIndex(other => other.name === item.name) === index);
+export interface Stay {
+ id: string; name: string; locality: string; kind: 'property' | 'locality'; sourceUrl: string; retrievedAt: string;
+ publishedStayMonths: readonly [number, number] | null; monthlyBand: readonly [number, number] | null;
+ roomOptions: readonly string[];
+ images: readonly { url: string; sourceUrl: string; matchedHeading: string; verifiedAt: string }[];
 }
-export const money=(n:number)=>`₹${Math.round(n).toLocaleString('en-IN')}`;
-export const iso=(d:Date)=>format(d,'yyyy-MM-dd');
-export function nights(from:string,to:string) {const a=parseISO(from),b=parseISO(to); return isValid(a)&&isValid(b)?differenceInCalendarDays(b,a):0;}
-export function dateError(from:string,to:string,minimum=stayConfig.minimumNights,today=iso(new Date())) {
- if(!from&&!to)return '';
- if(!from||!to)return 'Choose both check-in and check-out dates.';
- const a=parseISO(from),b=parseISO(to);
- if(!isValid(a)||!isValid(b)||iso(a)!==from||iso(b)!==to)return 'Enter valid dates.';
- if(a<startOfDay(parseISO(today)))return 'Check-in cannot be in the past.';
- if(b<=a)return 'Check-out must be after check-in.';
- if(nights(from,to)<minimum)return `Extended stays start at ${minimum} nights. Add ${minimum-nights(from,to)} more nights.`;
+export const inventory: Stay[] = [
+ ...propertyCatalogue,
+ ...localityGuide.filter(item => !propertyCatalogue.some(property => property.locality === item.name)).map(item => ({
+  id: `locality-${item.name.toLowerCase().replaceAll(' ', '-')}`, name: `Gharpayy ${item.name}`, locality: item.name,
+  kind: 'locality' as const, sourceUrl: item.sourceUrl, retrievedAt, publishedStayMonths: null, monthlyBand: null,
+  roomOptions: ['Private', 'Shared'], images: [],
+ })),
+];
+export interface SearchValues { q: string; from: string; to: string; guests: number; type: string; amenities: string; gender: string; max: number; sort: string; collection: string; purpose: string; programme: string; }
+export const searchDefaults: SearchValues = { q: '', from: '', to: '', guests: 1, type: 'All stays', amenities: '', gender: 'Any', max: 200000, sort: 'match', collection: '', purpose: '', programme: '' };
+export function minimumNightsFor(search: Pick<SearchValues, 'programme'>) { return search.programme === 'first-14-days' ? 14 : stayConfig.minimumNights; }
+export function addNights(from: string, count: number) { return iso(addDays(parseISO(from), count)); }
+export function validateSearch(raw: Record<string, unknown>): SearchValues {
+ const s = (k: string, d = '') => typeof raw[k] === 'string' ? raw[k] as string : d;
+ const n = (k: string, d: number) => Number.isFinite(Number(raw[k])) ? Number(raw[k]) : d;
+ return { q: s('q'), from: s('from'), to: s('to'), guests: Math.min(6, Math.max(1, Math.floor(n('guests', 1)))), type: s('type', 'All stays'), amenities: s('amenities'), gender: s('gender', 'Any'), max: n('max', 200000), sort: s('sort', 'match'), collection: s('collection'), purpose: s('purpose'), programme: s('programme') };
+}
+export const money = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+export const iso = (d: Date) => format(d, 'yyyy-MM-dd');
+export function nights(from: string, to: string) { const a = parseISO(from), b = parseISO(to); return isValid(a) && isValid(b) ? differenceInCalendarDays(b, a) : 0; }
+export function dateError(from: string, to: string, minimum = stayConfig.minimumNights, today = iso(new Date())) {
+ if (!from && !to) return '';
+ if (!from || !to) return 'Choose both check-in and check-out dates.';
+ const a = parseISO(from), b = parseISO(to);
+ if (!isValid(a) || !isValid(b) || iso(a) !== from || iso(b) !== to) return 'Enter valid dates.';
+ if (a < startOfDay(parseISO(today))) return 'Check-in cannot be in the past.';
+ if (b <= a) return 'Check-out must be after check-in.';
+ if (nights(from, to) < minimum) return `Extended stays start at ${minimum} nights. Add ${minimum - nights(from, to)} more nights.`;
  return '';
 }
-export function isAvailable(stay:Stay,from:string,to:string,minimum=stayConfig.minimumNights) {
- if(!from||!to)return true;
- if(dateError(from,to,minimum))return false;
- return from>=stay.availableFrom && to<=stay.availableTo && !stay.blocked.some(b=>from<b.to&&to>b.from);
+// No public source confirms date-level availability or an exact xplore quote.
+export function availabilityFor(_stay: Stay) { return 'on-request' as const; }
+export function quoteFor(_stay: Stay, _count: number) { return { total: null, deposit: null, status: 'on-request' as const }; }
+export function filterStays(search: SearchValues) {
+ if (dateError(search.from, search.to, minimumNightsFor(search))) return [];
+ const destination = destinations.find(item => item.name.toLowerCase() === search.q.toLowerCase());
+ const query = (destination?.locality ?? search.q).toLowerCase();
+ // Guest count, amenities and gender are request preferences, not unverified property facts.
+ const result = inventory.filter(stay => (!query || `${stay.locality} ${stay.name}`.toLowerCase().includes(query)) &&
+  (search.type === 'All stays' || !propertyTypes.includes(search.type as typeof propertyTypes[number]) || stay.roomOptions.includes(search.type)));
+ return search.sort === 'name' ? result.sort((a, b) => a.name.localeCompare(b.name)) : result;
 }
-export function price(stay:Stay,count:number) {
- const discount=count>=28?0.2:count>=8?0.1:0;
- const base=stay.nightly*count, savings=Math.round(base*discount), cleaning=650, service=Math.round((base-savings)*0.04);
- return {base,savings,cleaning,service,total:base-savings+cleaning+service,discount,deposit:stay.deposit};
+export interface DemoTrip { id: string; stayId: string; from: string; to: string; guests: number; mode: 'Stay request' | 'Virtual tour' | 'In-person tour'; status: 'Request not sent'; extensionTo?: string; funding?: string; allowance?: number; }
+export function createDraft(stayId: string, search: SearchValues, mode: DemoTrip['mode'] = 'Stay request', funding?: string, allowance?: number): DemoTrip {
+ return { id: `PLAN-${Date.now().toString(36).toUpperCase()}`, stayId, from: search.from, to: search.to, guests: search.guests, mode, status: 'Request not sent', ...(funding ? { funding } : {}), ...(allowance !== undefined ? { allowance } : {}) };
 }
-export function filterStays(search:SearchValues) {
- const d=destinations.find(d=>d.name.toLowerCase()===search.q.toLowerCase());const query=(d?.locality??search.q).toLowerCase();
- if(dateError(search.from,search.to,minimumNightsFor(search)))return [];
- const amenities=search.amenities.split(',').filter(Boolean);
- const count=nights(search.from,search.to)||28;
- const result=inventory.filter(p=>(!query||`${p.locality} ${p.name}`.toLowerCase().includes(query)) && (search.type==='All stays'||p.type===search.type) && p.capacity>=Math.max(1,search.guests) && (search.gender==='Any'||p.gender===search.gender) && (!search.collection||p.collection===search.collection) && amenities.every(a=>p.amenities.includes(a as Amenity)) && price(p,count).total<=search.max && isAvailable(p,search.from,search.to));
- return search.sort==='price-low'?result.sort((a,b)=>a.nightly-b.nightly):search.sort==='price-high'?result.sort((a,b)=>b.nightly-a.nightly):result;
+export function contactLink(stay: Stay | undefined, search?: SearchValues, mode = 'Stay quote', funding = '', allowance?: number) {
+ const text = ['Hello Gharpayy, I would like to request a quote.', stay ? `${stay.name} · ${stay.locality}` : 'Bengaluru stay enquiry',
+  search ? `Proposed dates: ${search.from || 'to confirm'} to ${search.to || 'to confirm'}; ${search.guests} guest(s).` : '',
+  mode, funding ? `Proposed funding: ${funding}${allowance !== undefined ? `; allowance ${money(allowance)}` : ''}. Subject to approval.` : '',
+  search?.amenities ? `Requirements to confirm: ${search.amenities}.` : '', search?.type && search.type !== 'All stays' ? `Preferred room: ${search.type}.` : '', search?.gender && search.gender !== 'Any' ? `Guest policy preference: ${search.gender}.` : '',
+  'Please confirm availability, room suitability, full stay quote, deposit and written terms.'].filter(Boolean).join('\n');
+ return `${officialContactUrl}&text=${encodeURIComponent(text)}`;
 }
-export interface DemoTrip {id:string;stayId:string;from:string;to:string;guests:number;mode:'Stay request'|'Virtual tour'|'In-person tour';status:string;extensionTo?:string;}
